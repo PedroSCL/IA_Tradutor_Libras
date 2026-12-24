@@ -34,13 +34,38 @@ function status(text) {
   if ($("estado").textContent !== text) $("estado").textContent = text;
 }
 
-function speak(word) {
-  if (!$("voz").checked || !("speechSynthesis" in window)) return;
-  const speech = new SpeechSynthesisUtterance(word);
-  speech.lang = "pt-BR";
-  speech.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === "pt-BR") ?? null;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(speech);
+// O celular só libera som depois de um toque, e só para o elemento que tocou nessa hora.
+// Por isso a página usa sempre o mesmo elemento, liberado no primeiro toque com um áudio mudo.
+const player = new Audio();
+const voices = {}; // áudios já baixados, para a resposta sair na hora
+
+const voiceFile = (name) => voices[name] ?? `voz/${name}.mp3`;
+
+async function preloadVoices(names) {
+  await Promise.allSettled(names.map(async (name) => {
+    voices[name] = URL.createObjectURL(await get(`voz/${name}.mp3`, "blob"));
+  }));
+}
+
+async function play(name) {
+  player.src = voiceFile(name);
+  try {
+    await player.play();
+    return true;
+  } catch (error) {
+    return error.name === "AbortError"; // outro áudio entrou no lugar deste
+  }
+}
+
+async function unlockSound() {
+  document.removeEventListener("click", unlockSound, true);
+  if (!(await play("silencio"))) document.addEventListener("click", unlockSound, true);
+}
+document.addEventListener("click", unlockSound, true);
+
+async function speak(word) {
+  if (!$("voz").checked) return;
+  $("ouvir").textContent = (await play(word)) ? "Ouvir de novo" : "Tocar o som";
 }
 
 function answer({ sign, confidence }) {
@@ -51,6 +76,8 @@ function answer({ sign, confidence }) {
   history.unshift(capitalize(sign));
   history.length = Math.min(history.length, 5);
   $("ultimos").textContent = history.join(", ");
+  $("ouvir").hidden = false;
+  $("ouvir").dataset.sinal = sign;
   speak(sign);
 }
 
@@ -59,6 +86,7 @@ function clearAnswer() {
   $("sinal").classList.add("vazio");
   $("barra").style.width = "0";
   $("confianca").textContent = "\u00a0";
+  $("ouvir").hidden = true;
 }
 
 // A imagem é desenhada espelhada, como um espelho, mas analisada sem espelhar.
@@ -238,6 +266,9 @@ $("desligar").addEventListener("click", () => {
   pen.clearRect(0, 0, canvas.width, canvas.height);
   status("Câmera desligada");
 });
+$("ouvir").addEventListener("click", async () => {
+  if (await play($("ouvir").dataset.sinal)) $("ouvir").textContent = "Ouvir de novo";
+});
 $("cheia").addEventListener("click", () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else $("mesa").requestFullscreen?.();
@@ -249,6 +280,7 @@ if (!document.fullscreenEnabled) $("cheia").hidden = true; // iPhone não oferec
 
 $("sinal").classList.add("vazio");
 ready.then(({ info }) => {
+  preloadVoices(["silencio", ...info.classes]);
   $("sinais").append(...info.classes.map((sign) => {
     const button = Object.assign(document.createElement("button"), { type: "button", textContent: capitalize(sign) });
     button.dataset.sinal = sign;
