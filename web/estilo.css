@@ -1,0 +1,99 @@
+:root {
+  --papel: #fdfbf7;
+  --tinta: #2a221b;
+  --suave: #5b5047;
+  --laranja: #c2470a;
+  --pauta: #efe7dc;
+  --noite: #181411;
+  --serifa: Fraunces, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 400 1.0625rem/1.6 var(--serifa);
+}
+
+header, main, footer { width: min(1200px, 100% - 2.5rem); margin-inline: auto; }
+header { padding-block: 2.5rem 1.5rem; }
+h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
+header p { margin: .6rem 0 0; font-size: 1.2rem; color: var(--suave); }
+h2 { margin: 0 0 .6rem; font-size: 1.6rem; line-height: 1.2; font-weight: 600; }
+main > section + section { margin-top: 3.5rem; }
+main > .mesa + section { margin-top: 1.5rem; }
+a { color: var(--laranja); text-underline-offset: .2em; }
+.texto { max-width: 42rem; }
+.texto ul { padding-left: 1.2rem; }
+.texto li + li { margin-top: .4rem; }
+.nota { color: var(--suave); font-size: .95rem; }
+
+.mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  width: min(100%, max(720px, (100vh - 290px) * 4 / 3 + 320px)); /* deixa os sinais visíveis sem rolar */
+  border: 1px solid var(--tinta);
+  background: var(--papel);
+}
+.palco { position: relative; background: var(--noite); aspect-ratio: 4 / 3; min-width: 0; }
+.palco canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.convite {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; justify-items: center; gap: 1rem;
+  padding: 1.5rem; text-align: center; color: var(--papel);
+}
+.convite.embaixo { align-content: end; }
+.convite[hidden] { display: none; }
+.convite p { margin: 0; max-width: 30rem; }
+
+button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 1px solid var(--tinta);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: var(--pauta); }
+button:disabled { cursor: progress; opacity: .7; }
+button.principal { background: var(--laranja); border-color: var(--laranja); color: #fff; font-size: 1.2rem; padding: .7rem 1.6rem; }
+button.principal:hover { background: #a53b06; }
+:focus-visible { outline: 3px solid var(--laranja); outline-offset: 3px; }
+.convite :focus-visible { outline-color: #fff; }
+
+.resposta { display: flex; flex-direction: column; padding: 1.5rem; border-left: 1px solid var(--tinta); min-width: 0; }
+.resposta p { margin: 0; }
+.estado { font-weight: 600; color: var(--laranja); padding-bottom: 1rem; border-bottom: 1px solid var(--pauta); margin-bottom: 1rem !important; }
+.rotulo { color: var(--suave); font-size: .95rem; }
+.sinal { font-size: 2.9rem; line-height: 1.15; font-weight: 600; letter-spacing: -.02em; }
+.sinal.vazio { font-size: 1.7rem; color: var(--suave); font-weight: 400; }
+.barra { height: 12px; margin: .8rem 0 .4rem; background: var(--pauta); }
+.barra span { display: block; height: 100%; width: 0; background: var(--laranja); }
+.resposta .rotulo ~ .rotulo, #confianca + .rotulo { margin-top: 1.2rem; }
+.ultimos { font-family: Kalam, cursive; font-size: 1.15rem; }
+.controles { margin-top: auto; padding-top: 1.5rem; display: grid; gap: .6rem; }
+.controles label { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.controles input { width: 1.25rem; height: 1.25rem; accent-color: var(--laranja); }
+
+.sinais { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; }
+.sinais button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+
+.mesa:fullscreen { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(320px, 25vw); border: 0; font-size: 1.25rem; }
+.mesa:fullscreen .palco { aspect-ratio: auto; height: 100vh; }
+.mesa:fullscreen .sinal { font-size: clamp(3rem, 4.6vw, 5.5rem); }
+.mesa:fullscreen .resposta { overflow: auto; }
+
+footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--pauta); color: var(--suave); }
+
+@media (max-width: 860px) {
+  header, main, footer { width: min(100% - 2rem, 1200px); }
+  .mesa, .mesa:fullscreen { width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .mesa:fullscreen { grid-template-rows: auto 1fr; }
+  .mesa:fullscreen .palco { height: auto; aspect-ratio: 4 / 3; }
+  .resposta { border-left: 0; border-top: 1px solid var(--tinta); padding: 1.1rem; }
+  .convite p { font-size: .9rem; }
+}

@@ -1,0 +1,20 @@
+{
+  "random_accuracy": 0.9935,
+  "session_accuracy": 0.8025751072961373,
+  "folds": [
+    {
+      "epochs": 102,
+      "hits": 279,
+      "n": 319,
+      "session_accuracy": 0.8746081504702194,
+      "validation_accuracy": 1.0
+    },
+    {
+      "epochs": 112,
+      "hits": 282,
+      "n": 380,
+      "session_accuracy": 0.7421052631578947,
+      "validation_accuracy": 0.9661016949152542
+    }
+  ]
+}
