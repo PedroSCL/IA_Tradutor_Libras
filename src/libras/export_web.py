@@ -15,6 +15,8 @@ from . import dataset, features
 from .config import CLASSES, FRAMES, MODEL_PATH, POINTS, REPORTS, ROOT
 
 WEB = ROOT / "web"
+# Exemplos escolhidos à mão. Em "vacina", a gravação que a regra geral escolheria (seq 0) mostra "sapo".
+EXAMPLES = {"vacina": 13}
 SCALE = 16384  # permite coordenadas de -1 a 3; o MediaPipe às vezes sai da imagem
 
 
@@ -44,8 +46,13 @@ def pack_forest(model) -> tuple[bytes, list[int]]:
 
 def pick_examples(x, df) -> list[int]:
     """Gravação de webcam com as mãos visíveis por mais tempo, uma por sinal."""
-    webcam = df[df["source"] == "webcam"]
-    return [int(webcam.loc[webcam["sign"] == s, "any_hand"].idxmax()) for s in CLASSES]
+    picked = []
+    for sign in CLASSES:
+        rows = df[(df["source"] == "webcam") & (df["sign"] == sign)]
+        if sign in EXAMPLES:
+            rows = rows[rows["seq"] == EXAMPLES[sign]]
+        picked.append(int(rows["any_hand"].idxmax()))
+    return picked
 
 
 def main():
