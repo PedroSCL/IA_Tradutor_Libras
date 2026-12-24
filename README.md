@@ -2,6 +2,8 @@
 
 Reconhece 11 sinais de Libras pela webcam, em tempo real, e responde em texto e voz.
 
+**[Testar no navegador](https://pedroscl.github.io/IA_Tradutor_Libras/)**, sem instalar nada. O vídeo é analisado no próprio aparelho e não é enviado.
+
 A primeira versão marcava 99% de acurácia. Investigando os dados, descobri que boa parte desse número vinha de reconhecer a gravação, e não o sinal. Refiz a avaliação, os atributos e o modelo. Em sessões de gravação que o modelo nunca viu:
 
 | | Versão 1 (LSTM) | Versão 2 |
@@ -53,7 +55,9 @@ A versão 1 também usava o conjunto de teste para decidir quando parar o treino
 - **Estúdio:** treino só com webcam e teste em 71 vídeos da MINDS-Libras. Cobre 4 dos 11 sinais.
 - **LSTM:** mesma arquitetura da versão 1, com validação separada do teste.
 
-O aplicativo só aceita previsões com pelo menos 40% de confiança. Com esse corte, 93,0% dos sinais são aceitos e 99,3% dos aceitos estão certos. O sinal com mais erros é abacaxi (90% de acerto).
+Nas sessões novas, a média dos 11 sinais é de 97,6% de precisão, 97,9% de recall e 97,7% de F1.
+
+O aplicativo só mostra e fala um sinal com pelo menos 40% de confiança, em três previsões iguais seguidas. A confiança é a parte das 300 árvores que votou naquele sinal, e não a chance de acerto. Com esse corte, 93,0% dos sinais são aceitos e 99,3% dos aceitos estão certos. O sinal com mais erros é abacaxi (90% de acerto).
 
 ![Matriz de confusão](reports/figures/matriz_confusao.png)
 
@@ -82,7 +86,7 @@ pip install -e ".[app]"
 python -m libras.app
 ```
 
-Faça um sinal, abaixe as mãos e espere a resposta. Teclas: `Q` sai, `R` limpa a janela e `ESPAÇO` repete o último sinal.
+Faça um sinal, abaixe as mãos e espere a resposta. Teclas: `F` liga a tela cheia, `R` limpa, `ESPAÇO` repete a voz e `Q` sai.
 
 Sinais: abacaxi, ajuda, amarelo, cachorro, casa, cinco, desculpa, obrigado, precisar, sapo e vacina.
 
@@ -93,6 +97,7 @@ Baixe `X.npy` e `y.npy` do [Google Drive](https://drive.google.com/drive/folders
 ```bash
 python -m libras.evaluate   # reports/metrics.json e figuras
 python -m libras.train      # models/sinais.joblib
+python -m libras.export_web # modelo e exemplos da demo, em web/
 ```
 
 A LSTM precisa de `pip install -e ".[lstm]"`. Os comandos estão em [lstm_baseline.py](src/libras/lstm_baseline.py). Para os testes: `pip install -e ".[dev]"` e `pytest`.
@@ -103,7 +108,10 @@ A LSTM precisa de `pip install -e ".[lstm]"`. Os comandos estão em [lstm_baseli
 | `dataset.py` | monta o catálogo e valida os dados |
 | `features.py` | atributos e aumento de dados |
 | `splits.py`, `evaluate.py` | divisão por sessão e avaliação |
-| `recognizer.py`, `app.py` | decisão em tempo real e interface |
+| `recognizer.py`, `app.py`, `screen.py` | decisão em tempo real e interface |
+| `export_web.py` | converte o modelo para a demo |
+
+A demo (pasta `web`) repete em JavaScript os atributos e a decisão do Python. Um teste confere se as duas versões dão a mesma resposta.
 
 ## Dados
 

@@ -189,3 +189,27 @@ def test_published_model_matches_report(x):
     assert bundle["threshold"] == metrics["threshold"]
     probs = bundle["model"].predict_proba(features.tabular(x))
     np.testing.assert_allclose(probs.sum(1), 1)
+
+
+def test_web_model_is_the_published_model():
+    from libras.export_web import WEB, pack_forest
+
+    bundle = joblib.load(MODEL_PATH)
+    data, sizes = pack_forest(bundle["model"])
+    info = json.loads((WEB / "modelo.json").read_text(encoding="utf-8"))
+    assert (WEB / "modelo.bin").read_bytes() == data
+    assert info["trees"] == sizes and info["threshold"] == bundle["threshold"]
+
+
+# Tela do aplicativo
+
+@pytest.mark.parametrize("size", [(1280, 720), (1920, 1080), (700, 900), (500, 300)])
+def test_screen_fills_the_window(size):
+    pytest.importorskip("cv2")
+    from libras import screen
+
+    width, height = size
+    video = np.full((480, 640, 3), 255, dtype=np.uint8)
+    info = {"confidence": 0.8, "status": "Abaixe as mãos", "history": CLASSES}
+    for sign in (None, "obrigado"):
+        assert screen.compose(video, width, height, sign=sign, **info).shape == (height, width, 3)

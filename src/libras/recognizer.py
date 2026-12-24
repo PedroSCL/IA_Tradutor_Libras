@@ -46,6 +46,14 @@ class Recognizer:
     def hand_ratio(self) -> float:
         return sum(has_hand(v) for _, v in self._frames) / max(len(self._frames), 1)
 
+    @property
+    def status(self) -> str:
+        if self._detected_at is not None:
+            return "Abaixe as mãos"
+        if self._frames and has_hand(self._frames[-1][1]):
+            return "Lendo o sinal"
+        return "Faça um sinal"
+
     def update(self, vector: np.ndarray, now: float) -> Detection | None:
         if self._detected_at is not None:
             if has_hand(vector):

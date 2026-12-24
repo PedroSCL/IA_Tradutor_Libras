@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tradutor de Libras</title>
+<meta name="description" content="Reconhece 11 sinais de Libras pela webcam, direto no navegador, e responde em texto e voz.">
+<meta property="og:title" content="Tradutor de Libras">
+<meta property="og:description" content="Faça um sinal para a câmera e veja a resposta em texto e voz.">
+<meta name="theme-color" content="#fdfbf7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e8590c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Kalam&display=swap">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header>
+  <h1>Tradutor de Libras</h1>
+  <p>Faça um dos 11 sinais para a câmera. A resposta sai em texto e voz.</p>
+</header>
+
+<main>
+  <section class="mesa" id="mesa" aria-label="Demonstração">
+    <div class="palco">
+      <canvas id="tela" width="960" height="720" role="img" aria-label="Imagem da câmera ou do exemplo, com os pontos do corpo marcados"></canvas>
+      <div class="convite" id="convite">
+        <button class="principal" id="ligar" type="button">Ligar a câmera</button>
+        <p>O vídeo é analisado no seu aparelho e não é enviado nem gravado.<br>O primeiro acesso baixa cerca de 30 MB.</p>
+      </div>
+    </div>
+
+    <div class="resposta">
+      <p class="estado" id="estado">Escolha um exemplo ou ligue a câmera</p>
+      <div aria-live="polite">
+        <p class="rotulo">Sinal reconhecido</p>
+        <p class="sinal" id="sinal">Nenhum ainda</p>
+      </div>
+      <div class="barra" aria-hidden="true"><span id="barra"></span></div>
+      <p id="confianca">&nbsp;</p>
+      <p class="rotulo">Últimos sinais</p>
+      <p class="ultimos" id="ultimos">Nenhum ainda</p>
+      <div class="controles">
+        <label><input type="checkbox" id="voz" checked> Falar o sinal</label>
+        <button type="button" id="cheia">Tela cheia</button>
+        <button type="button" id="desligar" hidden>Desligar a câmera</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Veja como se faz</h2>
+    <p>Toque em um sinal para ver uma gravação dele em pontos. Depois ligue a câmera e tente repetir.</p>
+    <div class="sinais" id="sinais"></div>
+    <p class="nota">Os exemplos fazem parte do treino, por isso o modelo acerta todos com folga. O teste de verdade é com a sua câmera.</p>
+  </section>
+
+  <section class="texto">
+    <h2>Para funcionar bem</h2>
+    <ul>
+      <li>Fique de frente, com os ombros e as mãos dentro da imagem.</li>
+      <li>Faça um sinal por vez e abaixe as mãos quando a tela pedir.</li>
+      <li>Outros gestos podem ser confundidos com um dos 11, porque o modelo ainda não tem a opção "nenhum sinal".</li>
+    </ul>
+  </section>
+
+  <section class="texto">
+    <h2>Os 99% que eram 80%</h2>
+    <p>A primeira versão deste modelo marcava 99% de acurácia. Para conferir, treinei um modelo que só via a posição dos ombros e do nariz. Sem as mãos, ele não teria como saber o sinal, e mesmo assim acertou 80%.</p>
+    <p>Eu tinha gravado cada sinal em sequência, sentado do mesmo jeito, e o modelo aprendeu a reconhecer a gravação. Quando separei treino e teste por sessão, a primeira versão caiu para 80%. Com novos atributos e novo treino, a versão atual chega a <strong id="acuracia">98,0%</strong> em sessões que nunca viu.</p>
+    <p>Com outras pessoas, medi só 4 dos 11 sinais, e o acerto foi de 85,9%. Por isso, espere mais erros do que na minha câmera.</p>
+    <p><a href="https://github.com/PedroSCL/IA_Tradutor_Libras">Ver o código, os dados e a avaliação completa</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Feito por <a href="https://pedroscl-portfolio.vercel.app/">Pedro Henrique</a>. Parte dos dados vem da <a href="https://doi.org/10.5281/zenodo.2667329">MINDS-Libras</a> (CC BY 4.0).</p>
+</footer>
+</body>
+</html>

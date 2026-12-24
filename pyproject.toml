@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-app = ["mediapipe==0.10.21", "pyttsx3>=2.90"]
+app = ["mediapipe==0.10.21", "pillow>=10", "pyttsx3>=2.90"]
 dev = ["pytest>=8", "ruff>=0.6"]
 lstm = ["tensorflow==2.19.1"]
 

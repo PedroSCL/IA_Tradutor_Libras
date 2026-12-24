@@ -1,7 +1,7 @@
 """Aplicativo em tempo real: câmera -> sinal -> texto e voz.
 
 Uso: python -m libras.app [--camera 0] [--sem-voz]
-Teclas: Q sai, R limpa a janela, ESPAÇO repete o último sinal.
+Teclas: F liga a tela cheia, R limpa, ESPAÇO repete a voz e Q sai.
 """
 
 import argparse
@@ -12,12 +12,11 @@ import time
 import cv2
 import joblib
 
+from . import screen
 from .config import MODEL_PATH
 from .features import tabular
 from .keypoints import Extractor, crop_4_3
 from .recognizer import Recognizer
-
-GREEN, GRAY, WHITE = (90, 220, 90), (170, 170, 170), (255, 255, 255)
 
 
 class Voice:
@@ -49,8 +48,30 @@ class Voice:
                 print(f"[aviso] não consegui falar '{text}': {error}")
 
 
-def write(frame, text, origin, scale=0.6, color=WHITE, thickness=1):
-    cv2.putText(frame, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA)
+class Window:
+    """Janela que pode ser esticada, maximizada ou posta em tela cheia."""
+
+    NAME = "Tradutor de Libras"
+
+    def __init__(self):
+        cv2.namedWindow(self.NAME, cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
+        cv2.resizeWindow(self.NAME, 1280, 720)
+        self.full = False
+
+    def toggle(self):
+        self.full = not self.full
+        mode = cv2.WINDOW_FULLSCREEN if self.full else cv2.WINDOW_NORMAL
+        cv2.setWindowProperty(self.NAME, cv2.WND_PROP_FULLSCREEN, mode)
+
+    def show(self, frame, **info):
+        _, _, width, height = cv2.getWindowImageRect(self.NAME)
+        if width <= 0 or height <= 0:  # ainda abrindo ou minimizada
+            width, height = 1280, 720
+        cv2.imshow(self.NAME, screen.compose(frame, width, height, **info))
+
+    @property
+    def closed(self) -> bool:
+        return cv2.getWindowProperty(self.NAME, cv2.WND_PROP_VISIBLE) < 1
 
 
 def main():
@@ -75,6 +96,7 @@ def main():
     camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 
     last, history = None, []
+    window = Window()
     with extractor as extract:
         while True:
             ok, frame = camera.read()
@@ -92,19 +114,24 @@ def main():
                 history = (history + [detection.sign])[-5:]
                 voice.say(detection.sign)
 
-            height = frame.shape[0]
-            write(frame, "[Q] sair  [R] limpar  [ESPACO] repetir", (12, 26), 0.5, GRAY)
-            write(frame, f"maos na janela: {recognizer.hand_ratio:.0%}", (12, 50), 0.5, GRAY)
-            if last:
-                write(frame, last.sign.capitalize(), (12, height - 56), 1.4, GREEN, 3)
-                write(frame, f"{last.confidence:.0%}   {' | '.join(history)}", (12, height - 20))
-            cv2.imshow("Tradutor de Libras", frame)
+            window.show(
+                frame,
+                sign=last.sign if last else None,
+                confidence=last.confidence if last else 0.0,
+                status=recognizer.status,
+                history=history,
+            )
 
             key = cv2.waitKey(1) & 0xFF
-            if key == ord("q"):
+            if key in (ord("q"), ord("Q")) or window.closed:
                 break
-            if key == ord("r"):
+            if key in (ord("f"), ord("F")):
+                window.toggle()
+            if key == 27 and window.full:  # Esc
+                window.toggle()
+            if key in (ord("r"), ord("R")):
                 recognizer.reset()
+                last, history = None, []
             if key == ord(" ") and last:
                 voice.say(last.sign)
     camera.release()
