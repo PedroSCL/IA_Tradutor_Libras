@@ -111,6 +111,8 @@ A LSTM precisa de `pip install -e ".[lstm]"`. Os comandos estão em [lstm_baseli
 | `recognizer.py`, `app.py`, `screen.py` | decisão em tempo real e interface |
 | `export_web.py` | converte o modelo para a demo |
 
+Os áudios da demo foram gerados com a voz em português do Windows.
+
 A demo (pasta `web`) repete em JavaScript os atributos e a decisão do Python. Um teste confere se as duas versões dão a mesma resposta.
 
 ## Dados

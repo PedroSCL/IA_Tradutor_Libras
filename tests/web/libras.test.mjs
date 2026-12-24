@@ -19,6 +19,10 @@ test("mesmas probabilidades do scikit-learn", () => {
   });
 });
 
+test("cada sinal tem um áudio", () => {
+  for (const name of ["silencio", ...info.classes]) assert.ok(file(`voz/${name}.mp3`).length > 1000);
+});
+
 test("reamostragem mantém o primeiro e o último quadro", () => {
   for (const n of [1, 30, 60, 200]) {
     const out = resample(Array.from({ length: n }, (_, i) => i));
