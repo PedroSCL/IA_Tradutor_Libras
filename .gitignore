@@ -1,36 +1,21 @@
-# Ambiente virtual
-.venv/
-.venv311/
+.venv*/
 venv/
-
-# Variáveis de ambiente
-.env
-
-# Cache
 __pycache__/
 *.pyc
-
-# VSCode
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 .vscode/
+.env
 
-# Dataset bruto
+# Dados: só o catálogo (data/manifest.csv) vai para o Git
 data/raw/
-data/videos/
-
-# Dados processados grandes
 data/processed/
 
-# Arquivos compactados
-*.zip
-*.rar
-*.7z
+# Anotações pessoais
+notas/
 
-
-# Sistema
-.DS_Store
-Thumbs.db
-
-# PyInstaller
 dist/
 build/
-*.specgit rm -r --cached dist/ build/ Tradutor_Libras.spec
+.DS_Store
+Thumbs.db
