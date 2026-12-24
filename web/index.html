@@ -24,23 +24,41 @@
 <main>
   <section class="mesa" id="mesa" aria-label="Demonstração">
     <div class="palco">
-      <canvas id="tela" width="960" height="720" role="img" aria-label="Imagem da câmera ou do exemplo, com os pontos do corpo marcados"></canvas>
+      <canvas id="tela" width="960" height="720" role="img" aria-label="Imagem da câmera, com os pontos do corpo marcados"></canvas>
       <div class="convite" id="convite">
         <button class="principal" id="ligar" type="button">Ligar a câmera</button>
         <p>O vídeo é analisado no seu aparelho e não é enviado nem gravado.<br>O primeiro acesso baixa cerca de 30 MB.</p>
       </div>
+      <p class="etiqueta">Você<span id="fez"></span></p>
+    </div>
+
+    <div class="palco modelo">
+      <canvas id="modelo" width="960" height="720" role="img" aria-label="Animação do sinal escolhido"></canvas>
+      <p class="etiqueta">Como fazer: <span id="aula"></span></p>
+    </div>
+
+    <div class="escolha">
+      <h2>Escolha um sinal e acompanhe</h2>
+      <div class="sinais" id="sinais"></div>
+      <div class="ritmo">
+        <label><input type="checkbox" id="devagar"> Mais devagar</label>
+        <button type="button" id="pausar">Pausar</button>
+      </div>
+      <p class="nota" id="dica" aria-live="polite"></p>
     </div>
 
     <div class="resposta">
-      <p class="estado" id="estado">Escolha um exemplo ou ligue a câmera</p>
-      <div aria-live="polite">
-        <p class="rotulo">Sinal reconhecido</p>
-        <p class="sinal" id="sinal">Nenhum ainda</p>
+      <p class="estado" id="estado">Ligue a câmera e repita o movimento</p>
+      <div class="leitura">
+        <div aria-live="polite">
+          <p class="rotulo">Sinal reconhecido</p>
+          <p class="sinal vazio" id="sinal">Nenhum ainda</p>
+        </div>
+        <div class="barra" aria-hidden="true"><span id="barra"></span></div>
+        <p id="confianca">&nbsp;</p>
+        <p class="rotulo">Últimos sinais</p>
+        <p class="ultimos" id="ultimos">Nenhum ainda</p>
       </div>
-      <div class="barra" aria-hidden="true"><span id="barra"></span></div>
-      <p id="confianca">&nbsp;</p>
-      <p class="rotulo">Últimos sinais</p>
-      <p class="ultimos" id="ultimos">Nenhum ainda</p>
       <div class="controles">
         <label><input type="checkbox" id="voz" checked> Falar o sinal</label>
         <button type="button" id="ouvir" hidden>Ouvir de novo</button>
@@ -48,13 +66,6 @@
         <button type="button" id="desligar" hidden>Desligar a câmera</button>
       </div>
     </div>
-  </section>
-
-  <section>
-    <h2>Veja como se faz</h2>
-    <p>Toque em um sinal para ver uma gravação dele em pontos. Depois ligue a câmera e tente repetir.</p>
-    <div class="sinais" id="sinais"></div>
-    <p class="nota">Os exemplos fazem parte do treino, por isso o modelo acerta todos com folga. O teste de verdade é com a sua câmera.</p>
   </section>
 
   <section class="texto">

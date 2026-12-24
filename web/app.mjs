@@ -7,12 +7,12 @@ const FINGERS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
   [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 
 const $ = (id) => document.getElementById(id);
-const canvas = $("tela");
-const pen = canvas.getContext("2d");
+const cameraPen = $("tela").getContext("2d");
+const lessonPen = $("modelo").getContext("2d");
 const capitalize = (word) => word[0].toUpperCase() + word.slice(1);
 const percent = (value, digits = 0) => `${(value * 100).toFixed(digits).replace(".", ",")}%`;
 
-let session = 0; // muda a cada câmera ou exemplo; o que for da sessão anterior para sozinho
+let session = 0; // muda a cada vez que a câmera liga ou desliga; o que for da anterior para sozinho
 let stream = null;
 const history = [];
 
@@ -71,6 +71,7 @@ async function speak(word) {
 function answer({ sign, confidence }) {
   $("sinal").textContent = capitalize(sign);
   $("sinal").classList.remove("vazio");
+  $("fez").textContent = `: ${capitalize(sign)}`;
   $("barra").style.width = percent(confidence);
   $("confianca").textContent = `Confiança: ${percent(confidence)}`;
   history.unshift(capitalize(sign));
@@ -79,25 +80,28 @@ function answer({ sign, confidence }) {
   $("ouvir").hidden = false;
   $("ouvir").dataset.sinal = sign;
   speak(sign);
+  if (sign === lesson.sign) hint(`Isso! A câmera reconheceu "${sign}".`, true);
 }
 
 function clearAnswer() {
   $("sinal").textContent = "Nenhum ainda";
   $("sinal").classList.add("vazio");
+  $("fez").textContent = "";
   $("barra").style.width = "0";
   $("confianca").textContent = "\u00a0";
   $("ouvir").hidden = true;
 }
 
-// A imagem é desenhada espelhada, como um espelho, mas analisada sem espelhar.
-function draw(frame, image) {
-  const { width, height } = canvas;
-  pen.setTransform(-1, 0, 0, 1, width, 0);
+const headSize = (frame) => Math.abs(frame[14] - frame[16]) * 0.62; // entre as orelhas
+
+// Tudo é desenhado espelhado, como um espelho, mas a câmera é analisada sem espelhar.
+// Sem imagem, desenha só o boneco, enquadrado por "view".
+function draw(pen, frame, image, view = { x: 480, y: 360, zoom: 1 }) {
+  const { width, height } = pen.canvas;
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(0, 0, width, height);
+  pen.setTransform(-view.zoom, 0, 0, view.zoom, width / 2 + view.zoom * view.x, height / 2 - view.zoom * view.y);
   if (image) pen.drawImage(image, 0, 0, width, height);
-  else {
-    pen.fillStyle = "#181411";
-    pen.fillRect(0, 0, width, height);
-  }
   const point = (i) => [frame[i * 2] * width, frame[i * 2 + 1] * height];
   const seen = (i) => frame[i * 2] !== 0 || frame[i * 2 + 1] !== 0;
   const lines = (links, offset, color, size) => {
@@ -117,7 +121,7 @@ function draw(frame, image) {
   lines(FINGERS, 54, "#f77a35", 4);
   if (!image && seen(0)) {
     const [x, y] = point(0);
-    const size = Math.abs(point(7)[0] - point(8)[0]) * 0.62;
+    const size = headSize(frame) * width;
     pen.strokeStyle = "#fdfbf7";
     pen.lineWidth = 5;
     pen.beginPath();
@@ -133,37 +137,63 @@ function stopCamera() {
   $("desligar").hidden = true;
 }
 
-function markExample(sign) {
+// Aula: a animação do sinal escolhido, em um quadro próprio, com a câmera ligada ou não.
+const LESSON_SECONDS = 4;
+const LESSON_REST = 0.7; // pausa antes de recomeçar
+const HINT = "A animação funciona como um espelho: use a mão do mesmo lado que você vê.";
+const lesson = { sign: null, frames: null, view: null, time: 0, last: 0, paused: false, drawn: -1 };
+
+// Enquadra cabeça, ombros, cotovelos e mãos de toda a gravação.
+function frameView(frames) {
+  const xs = [], ys = [];
+  for (const f of frames) {
+    const head = headSize(f) * 1.5;
+    xs.push(f[0] - head, f[0] + head);
+    ys.push(f[1] - (head * 4) / 3, f[1]);
+    for (let p = 11; p < 75; p++) {
+      if (p > 14 && p < 33) continue;
+      if (f[p * 2] === 0 && f[p * 2 + 1] === 0) continue;
+      xs.push(f[p * 2]);
+      ys.push(f[p * 2 + 1]);
+    }
+  }
+  const [left, right] = [Math.min(...xs) * 960, Math.max(...xs) * 960];
+  const [top, bottom] = [Math.min(...ys) * 720, Math.max(...ys) * 720];
+  const zoom = Math.min(840 / (right - left), 590 / (bottom - top), 2);
+  return { x: (left + right) / 2, y: (top + bottom) / 2 - 20 / zoom, zoom };
+}
+
+function hint(text, right = false) {
+  $("dica").textContent = text;
+  $("dica").classList.toggle("acerto", right);
+}
+
+function pauseLesson(paused) {
+  lesson.paused = paused;
+  $("pausar").textContent = paused ? "Continuar" : "Pausar";
+}
+
+function startLesson(sign, frames) {
+  Object.assign(lesson, { sign, frames, view: frameView(frames), time: 0, drawn: -1 });
   for (const button of $("sinais").children) {
     button.setAttribute("aria-pressed", String(button.dataset.sinal === sign));
   }
+  $("aula").textContent = capitalize(sign);
+  hint(HINT);
 }
 
-async function playExample(sign) {
-  stopCamera();
-  const mine = session;
-  const { forest, examples } = await ready;
-  if (mine !== session) return;
-  const frames = examples[sign];
-  markExample(sign);
-  clearAnswer();
-  $("convite").hidden = true;
-  $("ligar").textContent = "Ligar a câmera";
-  $("mesa").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  status(`Exemplo: ${sign}`);
-  const start = performance.now();
-  const step = () => {
-    if (mine !== session) return;
-    const t = Math.floor((performance.now() - start) / (4000 / frames.length));
-    draw(frames[Math.min(t, frames.length - 1)]);
-    if (t < frames.length) return void requestAnimationFrame(step);
-    answer(forest.best(frames));
-    status("Agora tente com a câmera");
-    $("convite").hidden = false;
-    $("convite").classList.add("embaixo");
-    $("convite").querySelector("p").hidden = true;
-  };
-  step();
+function animateLesson(now) {
+  const elapsed = Math.min((now - lesson.last) / 1000, 0.25); // a aba pode ter ficado escondida
+  lesson.last = now;
+  if (!lesson.paused) lesson.time += $("devagar").checked ? elapsed / 2 : elapsed;
+  const { frames } = lesson;
+  const position = lesson.time % (LESSON_SECONDS + LESSON_REST);
+  const t = Math.min(Math.floor((position / LESSON_SECONDS) * frames.length), frames.length - 1);
+  if (t !== lesson.drawn) {
+    draw(lessonPen, frames[t], null, lesson.view);
+    lesson.drawn = t;
+  }
+  requestAnimationFrame(animateLesson);
 }
 
 function loadScript() {
@@ -191,14 +221,13 @@ async function loadTracker() {
 
 const CAMERA_ERRORS = {
   NotAllowedError: "A câmera está bloqueada. Libere o acesso no navegador e tente de novo.",
-  NotFoundError: "Nenhuma câmera encontrada. Você ainda pode ver os exemplos.",
+  NotFoundError: "Nenhuma câmera encontrada. Você ainda pode ver os movimentos.",
   NotReadableError: "Outro programa está usando a câmera. Feche-o e tente de novo.",
 };
 
 async function startCamera() {
   stopCamera();
   const mine = session;
-  markExample(null);
   clearAnswer();
   $("ligar").disabled = true;
   try {
@@ -223,7 +252,7 @@ async function startCamera() {
       if (mine !== session) return;
       const frame = toFrame(results);
       const found = recognizer.update(frame, performance.now() / 1000);
-      draw(frame, crop);
+      draw(cameraPen, frame, crop);
       if (found) answer(found);
       status(recognizer.status);
     };
@@ -260,10 +289,8 @@ $("ligar").addEventListener("click", startCamera);
 $("desligar").addEventListener("click", () => {
   stopCamera();
   $("convite").hidden = false;
-  $("convite").classList.remove("embaixo");
-  $("convite").querySelector("p").hidden = false;
-  pen.setTransform(1, 0, 0, 1, 0, 0);
-  pen.clearRect(0, 0, canvas.width, canvas.height);
+  cameraPen.setTransform(1, 0, 0, 1, 0, 0);
+  cameraPen.clearRect(0, 0, 960, 720);
   status("Câmera desligada");
 });
 $("ouvir").addEventListener("click", async () => {
@@ -278,14 +305,20 @@ document.addEventListener("fullscreenchange", () => {
 });
 if (!document.fullscreenEnabled) $("cheia").hidden = true; // iPhone não oferece tela cheia
 
-$("sinal").classList.add("vazio");
-ready.then(({ info }) => {
+$("pausar").addEventListener("click", () => pauseLesson(!lesson.paused));
+ready.then(({ info, examples }) => {
   preloadVoices(["silencio", ...info.classes]);
   $("sinais").append(...info.classes.map((sign) => {
     const button = Object.assign(document.createElement("button"), { type: "button", textContent: capitalize(sign) });
     button.dataset.sinal = sign;
     button.setAttribute("aria-pressed", "false");
-    button.addEventListener("click", () => playExample(sign));
+    button.addEventListener("click", () => {
+      startLesson(sign, examples[sign]);
+      pauseLesson(false);
+    });
     return button;
   }));
+  startLesson(info.classes[0], examples[info.classes[0]]);
+  pauseLesson(matchMedia("(prefers-reduced-motion: reduce)").matches);
+  requestAnimationFrame(animateLesson);
 }).catch(() => status("Não consegui carregar o modelo. Recarregue a página."));
